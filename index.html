@@ -107,10 +107,11 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 #arUI{position:fixed;inset:0;pointer-events:none;z-index:10}
 #arUI .bar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(20,33,61,.85);color:#fff;border-radius:16px;padding:10px 12px;font-weight:700}
 #arUI .bar span{flex:1 1 200px}
-#shotBox{position:fixed;inset:0;z-index:20;background:rgba(10,16,32,.7);display:flex;align-items:center;justify-content:center;padding:16px}
-#shotBox .card{background:var(--card);color:var(--ink);border-radius:22px;padding:16px;max-width:min(560px,100%);max-height:100%;overflow:auto}
+#pickBox,#shotBox{position:fixed;inset:0;z-index:20;background:rgba(10,16,32,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+#pickBox .card,#shotBox .card{background:var(--card);color:var(--ink);border-radius:22px;padding:16px;max-width:min(560px,100%);max-height:100%;overflow:auto}
 #shotBox img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#fff;-webkit-touch-callout:default}
 #shotBox p{font-size:14px;margin:10px 0}
+#pickBox .col{display:grid;gap:8px}#pickBox .big{justify-content:center;min-height:52px;font-size:16px}#pickCamL,#pickCamD{background:var(--acc);border-color:var(--acc);color:#fff}#pickClose{justify-content:center}
 #shotSave{background:var(--acc);border-color:var(--acc);color:#fff}
 #hint{position:absolute;left:12px;bottom:12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.85);color:#14213d;padding:6px 10px;border-radius:10px;pointer-events:none;margin-right:12px}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#14213d;color:#fff;padding:8px 14px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90%;z-index:2}
@@ -128,11 +129,19 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
     <button id="ar">Realidad aumentada</button>
     <button id="snap" disabled>Capturar dibujo</button>
     <button id="flip" hidden>Cambiar cámara</button>
-    <label class="btn">Subir fotos<input type="file" id="photo" accept="image/*" capture="environment"></label>
+    <button id="photoBtn">Subir fotos</button>
     <label class="row" style="gap:6px;font-weight:800;font-size:14px">Estoy escaneando
       <select id="scanKind" aria-label="Qué dibujo escaneas"></select></label>
   </div>
   <div id="camnote"></div>
+  <div id="pickBox" class="modal" hidden role="dialog" aria-modal="true" aria-label="Subir una foto"><div class="card">
+    <h2 style="margin:0 0 4px;font-family:'Baloo 2',sans-serif">Subir una foto</h2><p>¿De dónde sale la foto?</p>
+    <div class="col">
+      <label class="btn big" id="pickCamL">Hacer una foto con la cámara<input type="file" id="photoCam" accept="image/*" capture="environment"></label>
+      <button class="big" id="pickCamD" hidden>Hacer una foto con la cámara</button>
+      <label class="btn big">Elegir de la fototeca o de archivos<input type="file" id="photoLib" accept="image/*"></label>
+      <button id="pickClose">Cancelar</button></div>
+    <p class="small">Con una foto hecha en el momento, la app busca los bordes de la figura y quita el fondo (la mesa, el papel, las sombras).</p></div></div>
   <div id="shotBox" hidden role="dialog" aria-modal="true" aria-label="Imagen capturada"><div class="card"><img id="shotImg" alt="Imagen capturada"><p>Si no se descarga, mantén pulsada la imagen (o clic derecho › Guardar imagen como…).</p><div class="row"><button id="shotSave">Descargar imagen</button><button id="shotClose">Cerrar</button></div></div></div>
   <div id="arUI" hidden><div class="bar"><span id="arMsg"></span><button id="arPause">Parar movimiento</button><button id="arExit">Salir</button></div></div>
   <div class="lbl">Movimiento</div>
@@ -1163,9 +1172,61 @@ function shapeFrom(k){kind=k;markTpl();if(k!=='libre'){TPL[k]();build()}}
 function useScan(res,rebuild){const k=kSel.value;
   if(k!=='libre'){if(rebuild||builtKind!==k||!mesh)shapeFrom(k);place(res,k);refresh()}
   else{kind='libre';markTpl();place(res,k);refresh();if(rebuild)build()}}
-$('photo').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const img=new Image();
-  img.onload=()=>{const r=processImg(img,0,0,img.width,img.height);URL.revokeObjectURL(img.src);if(!r){toast('No encuentro el dibujo en la foto. Prueba con papel blanco y buena luz.');return}push();useScan(r,true);setMode('propio');saveGal()};
-  img.onerror=()=>toast('No he podido abrir esa imagen');img.src=URL.createObjectURL(f);e.target.value=''});
+/* Recorte de la figura en fotos hechas con la cámara:
+   1) se calcula el color del fondo en cada zona (mesa, papel, sombras);
+   2) lo que se distingue de su fondo son las rayas y colores del dibujo;
+   3) se quitan las manchas que tocan el borde de la foto y el marco del papel;
+   4) se rellena el interior de la figura: su borde es el límite del muñeco y todo lo de fuera pasa a blanco. */
+function cutFigure(src,sx,sy,sw,sh){
+  const k=Math.min(1,640/Math.max(sw,sh)),w=Math.max(16,sw*k|0),h=Math.max(16,sh*k|0),t=document.createElement('canvas');t.width=w;t.height=h;
+  const tx=t.getContext('2d',{willReadFrequently:true});tx.drawImage(src,sx,sy,sw,sh,0,0,w,h);const im=tx.getImageData(0,0,w,h),d=im.data,n=w*h;
+  const Bk=Math.max(16,Math.round(Math.max(w,h)/14)),bw=Math.ceil(w/Bk),bh=Math.ceil(h/Bk),blk=new Float32Array(bw*bh*3);
+  for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){const L=[];for(let y=by*Bk;y<Math.min(h,(by+1)*Bk);y++)for(let x=bx*Bk;x<Math.min(w,(bx+1)*Bk);x++){const q=(y*w+x)*4;L.push(d[q]+d[q+1]+d[q+2]+q*1e-7,q)}
+    const idx=[];for(let i=0;i<L.length;i+=2)idx.push(i);idx.sort((a,b)=>L[b]-L[a]);const m=Math.max(1,idx.length*.3|0);let r=0,g=0,b=0;for(let i=0;i<m;i++){const q=L[idx[i]+1];r+=d[q];g+=d[q+1];b+=d[q+2]}const o=(by*bw+bx)*3;blk[o]=r/m;blk[o+1]=g/m;blk[o+2]=b/m}
+  // fondo de cada zona = el más claro de sus vecinas (así una zona muy pintada no se toma por fondo)
+  const bgB=new Float32Array(blk.length);for(let by=0;by<bh;by++)for(let bx=0;bx<bw;bx++){let best=-1,bo=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=bx+dx,Y=by+dy;if(X<0||Y<0||X>=bw||Y>=bh)continue;const o=(Y*bw+X)*3,v=blk[o]+blk[o+1]+blk[o+2];if(v>best){best=v;bo=o}}const o=(by*bw+bx)*3;bgB[o]=blk[bo];bgB[o+1]=blk[bo+1];bgB[o+2]=blk[bo+2]}
+  const bgAt=(x,y,c)=>{const fx=Math.min(bw-1.001,Math.max(0,x/Bk-.5)),fy=Math.min(bh-1.001,Math.max(0,y/Bk-.5)),x0=fx|0,y0=fy|0,ax=fx-x0,ay=fy-y0,x1=Math.min(bw-1,x0+1),y1=Math.min(bh-1,y0+1),v=(X,Y)=>bgB[(Y*bw+X)*3+c];
+    return v(x0,y0)*(1-ax)*(1-ay)+v(x1,y0)*ax*(1-ay)+v(x0,y1)*(1-ax)*ay+v(x1,y1)*ax*ay};
+  let ink=new Uint8Array(n);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const q=(y*w+x)*4,i=y*w+x,dr=d[q]-bgAt(x,y,0),dg=d[q+1]-bgAt(x,y,1),db=d[q+2]-bgAt(x,y,2),diff=Math.abs(dr)+Math.abs(dg)+Math.abs(db),sat=Math.max(d[q],d[q+1],d[q+2])-Math.min(d[q],d[q+1],d[q+2]);
+    ink[i]=diff>70||(diff>40&&sat>55)?1:0}
+  {const o=new Uint8Array(n);for(let i=0;i<n;i++)if(ink[i]){o[i]=1;const x=i%w;if(x>0)o[i-1]=1;if(x<w-1)o[i+1]=1;if(i>=w)o[i-w]=1;if(i<n-w)o[i+w]=1}ink=o}
+  // manchas conectadas
+  const lab=new Int32Array(n).fill(-1),comps=[],st=[];
+  for(let i=0;i<n;i++){if(!ink[i]||lab[i]>=0)continue;const c={a:0,x0:w,y0:h,x1:0,y1:0,px:[]};lab[i]=comps.length;st.push(i);
+    while(st.length){const p=st.pop(),x=p%w,y=p/w|0;c.a++;c.px.push(p);if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=w||Y>=h)continue;const j=Y*w+X;if(ink[j]&&lab[j]<0){lab[j]=comps.length;st.push(j)}}}comps.push(c)}
+  const m2=Math.max(2,Math.round(Math.min(w,h)*.01));
+  const ok=comps.filter(c=>{if(c.x0<m2||c.y0<m2||c.x1>w-1-m2||c.y1>h-1-m2)return false; // toca el borde de la foto: es fondo
+    const cw=c.x1-c.x0+1,ch=c.y1-c.y0+1;if(cw>w*.4&&ch>h*.4){const e=Math.min(cw,ch)*.08;let near=0;for(const p of c.px){const x=p%w,y=p/w|0;if(Math.min(x-c.x0,c.x1-x,y-c.y0,c.y1-y)<e)near++}if(near/c.a>.8)return false} // marco del papel
+    return true});
+  const big=Math.max(0,...ok.map(c=>c.a));if(big<30)return null;
+  const fig=new Uint8Array(n);ok.forEach(c=>{if(c.a>=big*.08)for(const p of c.px)fig[p]=1});
+  // rellenar el interior: lo que no se alcanza desde el borde de la foto es figura
+  const out=new Uint8Array(n);for(let x=0;x<w;x++){st.push(x,n-w+x)}for(let y=0;y<h;y++){st.push(y*w,y*w+w-1)}
+  while(st.length){const p=st.pop();if(out[p]||fig[p])continue;out[p]=1;const x=p%w;if(x>0)st.push(p-1);if(x<w-1)st.push(p+1);if(p>=w)st.push(p-w);if(p<n-w)st.push(p+w)}
+  // color del papel para equilibrar el blanco
+  const br=[];for(let i=0;i<bgB.length;i+=3)br.push([bgB[i]+bgB[i+1]+bgB[i+2],i]);br.sort((a,b)=>b[0]-a[0]);let pr=0,pg=0,pb=0;const top=br.slice(0,Math.max(1,br.length*.5|0));top.forEach(([,i])=>{pr+=bgB[i];pg+=bgB[i+1];pb+=bgB[i+2]});pr/=top.length;pg/=top.length;pb/=top.length;
+  let X0=w,Y0=h,X1=0,Y1=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=y*w+x,q=i*4;
+    if(out[i]){d[q]=d[q+1]=d[q+2]=255;continue}
+    if(x<X0)X0=x;if(x>X1)X1=x;if(y<Y0)Y0=y;if(y>Y1)Y1=y;
+    const r=Math.min(255,d[q]*255/Math.max(pr,1)),g=Math.min(255,d[q+1]*255/Math.max(pg,1)),b=Math.min(255,d[q+2]*255/Math.max(pb,1));
+    // lo que es casi papel dentro de la figura se deja blanco limpio
+    if(!ink[i]&&r>215&&g>215&&b>215){d[q]=d[q+1]=d[q+2]=255}else{d[q]=r;d[q+1]=g;d[q+2]=b}}
+  tx.putImageData(im,0,0);if(X1<=X0)return null;return{c:t,bb:[X0,Y0,X1,Y1]}}
+function loadPhoto(f,fromCam){const img=new Image();
+  img.onload=()=>{const r=(fromCam&&cutFigure(img,0,0,img.width,img.height))||processImg(img,0,0,img.width,img.height);URL.revokeObjectURL(img.src);
+    if(!r){toast('No encuentro el dibujo en la foto. Prueba con papel blanco y buena luz.');return}push();useScan(r,true);setMode('propio');saveGal();toast(fromCam?'Figura recortada: el fondo de la foto no forma parte del muñeco':'Foto cargada')};
+  img.onerror=()=>toast('No he podido abrir esa imagen');img.src=URL.createObjectURL(f)}
+/* «Subir fotos»: preguntar si se hace la foto ahora o se elige de la fototeca / archivos */
+const touchDev=matchMedia('(pointer:coarse)').matches;
+$('pickCamL').hidden=!touchDev;$('pickCamD').hidden=touchDev; // en ordenador la foto se hace con la webcam dentro de la app
+$('photoBtn').onclick=()=>{$('pickBox').hidden=false};
+$('pickClose').onclick=()=>{$('pickBox').hidden=true};
+$('pickBox').addEventListener('click',e=>{if(e.target===$('pickBox'))$('pickBox').hidden=true});
+$('photoCam').addEventListener('change',e=>{const f=e.target.files[0];$('pickBox').hidden=true;if(f)loadPhoto(f,true);e.target.value=''});
+$('photoLib').addEventListener('change',e=>{const f=e.target.files[0];$('pickBox').hidden=true;if(f)loadPhoto(f,false);e.target.value=''});
 
 const video=$('video');let live=false,stream=null,scans=0;
 function guideRect(){const w=stage.clientWidth,h=stage.clientHeight,g=Math.min(w,h)*.78;return[(w-g)/2,(h-g)/2,g]}
@@ -1202,7 +1263,7 @@ async function openStream(){
       :'Has bloqueado el permiso de cámara. Actívalo en el candado de la barra de direcciones (en iPhone/iPad: Ajustes › Safari › Cámara) y vuelve a intentarlo.');return false}
   video.srcObject=stream;try{await video.play()}catch(e){}
   stage.classList.add('live');ground.visible=false;$('flip').hidden=false;placeGuide();return true}
-function closeStream(){stream?.getTracks().forEach(t=>t.stop());stream=null;stage.classList.remove('live','ar');ground.visible=true;$('flip').hidden=true}
+function closeStream(){photoMode=false;stream?.getTracks().forEach(t=>t.stop());stream=null;stage.classList.remove('live','ar');ground.visible=true;$('flip').hidden=true}
 async function camOn(){if(arCam)stopAR();if(!await openStream())return;
   live=true;scans=0;$('cam').classList.add('on');$('cam').textContent='Parar cámara';$('snap').disabled=false;
   camNote('Pon el dibujo dentro del recuadro. En «Estoy escaneando» elige qué plantilla es: los colores del papel pasarán al muñeco en tiempo real.')}
@@ -1249,6 +1310,11 @@ $('cam').onclick=()=>{if(live)return camOff();
   if(embedded&&!inClaude&&openUrl&&!camAllowed()){openApp(shareUrl('camara'));
     camNote('He abierto la app en otra pestaña con la cámara encendida. Si no ves la pestaña, pulsa «Abrir la app con cámara», arriba.');return}
   camOn()};
+let photoMode=false;
+$('pickCamD').onclick=async()=>{$('pickBox').hidden=true;if(arCam)stopAR();if(live)camOff();if(!await openStream())return;photoMode=true;$('snap').disabled=false;$('snap').textContent='Hacer foto';
+  camNote('Pon el dibujo dentro del recuadro y pulsa «Hacer foto». La app recortará la figura y quitará el fondo.')};
+function snapCut(){const vw=video.videoWidth,vh=video.videoHeight;if(!vw)return false;const sw=stage.clientWidth,sh=stage.clientHeight,sc=Math.max(sw/vw,sh/vh),ox=(sw-vw*sc)/2,oy=(sh-vh*sc)/2,[gx,gy,g]=guideRect();
+  const r=cutFigure(video,(gx-ox)/sc,(gy-oy)/sc,g/sc,g/sc)||processImg(video,(gx-ox)/sc,(gy-oy)/sc,g/sc,g/sc);if(!r)return false;useScan(r,true);return true}
 function scanFrame(rebuild){const vw=video.videoWidth,vh=video.videoHeight;if(!vw||video.readyState<2)return false;
   const sw=stage.clientWidth,sh=stage.clientHeight,sc=Math.max(sw/vw,sh/vh),ox=(sw-vw*sc)/2,oy=(sh-vh*sc)/2,[gx,gy,g]=guideRect();
   const r=processImg(video,(gx-ox)/sc,(gy-oy)/sc,g/sc,g/sc);if(!r)return false;
@@ -1262,8 +1328,11 @@ function arPhoto(){const pr=Math.min(devicePixelRatio,2),w=Math.round(stage.clie
   const vw=video.videoWidth,vh=video.videoHeight;if(vw){const sc=Math.max(w/vw,h/vh);g.drawImage(video,(w-vw*sc)/2,(h-vh*sc)/2,vw*sc,vh*sc)}
   R.render(scene,cam);g.drawImage(R.domElement,0,0,w,h);return c.toDataURL('image/jpeg',.92)}
 $('snap').onclick=()=>{
+  if(photoMode){const vw=video.videoWidth,vh=video.videoHeight,sw=stage.clientWidth,sh=stage.clientHeight,sc=Math.max(sw/vw,sh/vh),ox=(sw-vw*sc)/2,oy=(sh-vh*sc)/2,[gx,gy,g]=guideRect();
+    const r=vw?cutFigure(video,(gx-ox)/sc,(gy-oy)/sc,g/sc,g/sc):null;if(!r){toast('No veo el dibujo. Acércalo al recuadro y busca buena luz.');return}
+    photoMode=false;closeStream();$('snap').disabled=true;$('snap').textContent='Capturar dibujo';camNote('');push();useScan(r,true);setMode('propio');saveGal();showShot(cv.toDataURL('image/png'),'foto-'+kind+'-'+stamp()+'.png');return}
   if(arCam){showShot(arPhoto(),'realidad-aumentada-'+kind+'-'+stamp()+'.jpg');return}
-  if(scanFrame(true)){saveGal();camOff();setMode('propio');showShot(cv.toDataURL('image/png'),'dibujo-'+kind+'-'+stamp()+'.png')}
+  if(snapCut()){saveGal();camOff();setMode('propio');showShot(cv.toDataURL('image/png'),'dibujo-'+kind+'-'+stamp()+'.png')}
   else toast('No veo el dibujo. Acércalo al recuadro y busca buena luz.')};
 $('shotSave').onclick=async()=>{if(!shot)return;const blob=toBlob(shot.url);
   // en móvil y tablet: menú de compartir → «Guardar imagen» (Fotos / Galería)
