@@ -177,6 +177,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 <li>Usa buena luz y papel blanco, y encaja el dibujo en el recuadro.</li>
 <li>Elige en «Estoy escaneando» qué plantilla es, para que se mueva a su manera.</li>
 <li>Si se ve la cámara equivocada, pulsa «Cambiar cámara».</li>
+<li>Si subes o dibujas algo redondo (una pelota, un planeta, una cara…) con «Dibujo libre», se convierte en una bola que bota y rueda.</li>
 </ul>
 </div>
 </div>
@@ -380,7 +381,7 @@ const shc=document.createElement('canvas');shc.width=shc.height=128;{const g=shc
 const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shc),transparent:true,depthWrite:false}));
 shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;scene.add(shadow);
 const holder=new THREE.Group(),body=new THREE.Group();holder.add(body);scene.add(holder);
-let mesh=null,B=null,PX=null,PY=null,SG=null,W=2,H=2,OX=0,MY=0,spawn=-9,tap=-9,clean=true,builtKind='libre',autoMode='saltar';
+let isBall=false,mesh=null,B=null,PX=null,PY=null,SG=null,W=2,H=2,OX=0,MY=0,spawn=-9,tap=-9,clean=true,builtKind='libre',autoMode='saltar';
 const wx=px=>px/256-1-OX,wy=py=>1-py/256-MY;
 const rotXY=(o,a,b,ang)=>{const c=Math.cos(ang),s=Math.sin(ang),dx=o.x-a,dy=o.y-b;o.x=a+dx*c-dy*s;o.y=b+dx*s+dy*c};
 const rotXZ=(o,a,ang)=>{const c=Math.cos(ang),s=Math.sin(ang),dx=o.x-a,z=o.z;o.x=a+dx*c-z*s;o.z=dx*s+z*c};
@@ -504,7 +505,10 @@ function build(){
   let mx=0;for(let i=0;i<NN;i++){D[i]/=3;if(D[i]>mx)mx=D[i]}
   // perfil: borde redondeado + una cúpula suave (no un globo)
   const Rr=Math.max(2,Math.min(mx,N*.17)),Rb=3;let h=new Float32Array(NN);
-  for(let i=0;i<NN;i++)if(m[i]){const t=Math.min((D[i]-1)/Rb,1);h[i]=Math.sqrt(Math.max(0,1-(1-t)**2))*Rb+.3*Math.min(D[i],Rr)}
+  // ¿dibujo redondo? Un círculo tiene área ≈ π·r², siendo r la distancia del centro al borde
+  isBall=kind==='libre'&&cnt>150&&cnt/(Math.PI*(mx+.5)**2)<1.18;
+  if(isBall)for(let i=0;i<NN;i++){if(m[i])h[i]=Math.sqrt(Math.max(0,(D[i]-.5)*(2*(mx+.5)-(D[i]-.5))))}  // media esfera por delante y otra por detrás = bola
+  else for(let i=0;i<NN;i++)if(m[i]){const t=Math.min((D[i]-1)/Rb,1);h[i]=Math.sqrt(Math.max(0,1-(1-t)**2))*Rb+.3*Math.min(D[i],Rr)}
   {const o=new Float32Array(NN);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x;if(!m[i])continue;let a=0,c=0;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const xx=x+dx,yy=y+dy;if(xx<0||yy<0||xx>=N||yy>=N)continue;const j=yy*N+xx;if(m[j]){a+=h[j];c++}}o[i]=a/c}h=o}
   const edge=i=>{const x=i%N;return x===0||x===N-1||i<N||i>=NN-N||!m[i-1]||!m[i+1]||!m[i-N]||!m[i+N]};
@@ -532,7 +536,8 @@ function build(){
   if(!tex){tex=new THREE.CanvasTexture(tc);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=4}tex.needsUpdate=true;
   if(mesh){body.remove(mesh);mesh.geometry.dispose()}
   mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({map:tex,roughness:.55}));body.add(mesh);
-  builtKind=kind;autoMode=W>H*1.35?'nadar':H>W*1.35?'bailar':'saltar';
+  builtKind=kind;autoMode=isBall?'pelota':W>H*1.35?'nadar':H>W*1.35?'bailar':'saltar';
+  body.position.y=isBall?H/2:0;mesh.position.y=isBall?-H/2:0;
   spawn=clock;clean=true;burst();info();return true}
 
 /* ---------- animación ---------- */
@@ -549,7 +554,8 @@ function genGroup(m,t,G){
   else if(m==='volar'){G.y=.8+Math.sin(t*2.2)*.25;G.ry=Math.sin(t*.6)*.5;G.rz=Math.sin(t*1.3)*.08}
   else if(m==='bailar'){G.ry=Math.sin(t*2)*.55;G.y=Math.abs(Math.sin(t*4))*.1}
   else if(m==='girar'){G.ry=t*1.6;G.y=.25+Math.sin(t*2.4)*.12}
-  else if(m==='erupcion'){G.x=Math.sin(t*41)*.012;G.rz=Math.sin(t*37)*.012}}
+  else if(m==='erupcion'){G.x=Math.sin(t*41)*.012;G.rz=Math.sin(t*37)*.012}
+  else if(m==='pelota'){const q=(t*1.3)%1,c=Math.max(0,1-Math.min(q,1-q)*8);G.x=Math.sin(t*.6)*1.2;G.y=4*q*(1-q)*.9;G.sy=1-.2*c;G.sx=1+.12*c;G.y-=(1-G.sy)*H/2;G.spin=-G.x/Math.max(.2,W/2)}}
 const o={x:0,y:0,z:0,px:0,py:0,s:1};
 function animate(t,curl){
   const own=mode==='propio'&&M[builtKind]?.v,gm=mode==='propio'?(own?null:autoMode):mode,gf=gm&&GEN[gm];
@@ -558,7 +564,7 @@ function animate(t,curl){
   for(let i=0,v=0;i<p.length;i+=3,v++){o.x=B[i];o.y=B[i+1];o.z=B[i+2];o.px=PX[v];o.py=PY[v];o.s=SG[v];
     if(own)K.v(o,t,curl);else gf(o,t);p[i]=o.x;p[i+1]=o.y;p[i+2]=o.z}
   mesh.geometry.attributes.position.needsUpdate=true;mesh.geometry.computeVertexNormals();clean=false}
-function info(){const K=M[builtKind];$('moveInfo').textContent=mode==='propio'?(K?.info?NAMES[builtKind]+': '+K.info:'Dibujo libre: elige el movimiento según su forma.'):'Lo que pintes aparece en el muñeco al momento. Si cambias la forma, pulsa otra vez «¡Dar vida!».'}
+function info(){const K=M[builtKind];$('moveInfo').textContent=mode==='propio'?(K?.info?NAMES[builtKind]+': '+K.info:(isBall?'Dibujo redondo: se convierte en una bola que bota y rueda.':'Dibujo libre: elige el movimiento según su forma.')):'Lo que pintes aparece en el muñeco al momento. Si cambias la forma, pulsa otra vez «¡Dar vida!».'}
 function setMode(m){mode=m;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));info()}
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
 $('puff').addEventListener('change',()=>mesh&&build());
@@ -582,14 +588,14 @@ function loop(now){
   if(texDirty&&tex&&clock-texT>.1){texDirty=false;texT=clock;makeTex();tex.needsUpdate=true}
   let fx=null;
   if(mesh){
-    Object.assign(G,{x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1});
+    Object.assign(G,{x:0,y:0,z:0,rx:0,ry:0,rz:0,sx:1,sy:1,spin:0});
     const own=mode==='propio'&&M[builtKind]?.g;if(own){M[builtKind].g(t,G);fx=M[builtKind].fx}else genGroup(mode==='propio'?autoMode:mode,t,G);
     if(mode==='erupcion')fx='lava';
     const hk=clock-tap,curl=hk<1.2?Math.sin(hk/1.2*Math.PI):0;
     if(hk<.7&&builtKind!=='mano'){const q=hk/.7;G.y+=Math.sin(q*Math.PI)*.55;G.rz+=Math.sin(q*Math.PI*2)*.15}
     animate(t,builtKind==='mano'?curl:0);
     const k=Math.min(1,clock-spawn),pop=k<1?1-Math.exp(-6*k)*Math.cos(12*k):1;
-    holder.position.set(G.x,G.y,G.z);holder.rotation.set(G.rx,G.ry,G.rz);body.scale.set(G.sx*pop,G.sy*pop,G.sx*pop);
+    holder.position.set(G.x,G.y,G.z);holder.rotation.set(G.rx,G.ry,G.rz);body.rotation.z=G.spin||0;body.scale.set(G.sx*pop,G.sy*pop,G.sx*pop);
     const sw=Math.max(W,.6)*1.2*(1-Math.min(G.y,1.2)*.35)*pop;shadow.position.set(G.x,.01,G.z);shadow.scale.set(sw,sw*.55,1);shadow.material.opacity=1-Math.min(G.y,1.2)*.45;
     target.y=H*.5+.25;
   }
