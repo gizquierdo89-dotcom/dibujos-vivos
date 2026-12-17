@@ -108,6 +108,11 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 #arUI{position:fixed;inset:0;pointer-events:none;z-index:10}
 #arUI .bar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(20,33,61,.85);color:#fff;border-radius:16px;padding:10px 12px;font-weight:700}
 #arUI .bar span{flex:1 1 200px}
+#shotBox{position:fixed;inset:0;z-index:20;background:rgba(10,16,32,.7);display:flex;align-items:center;justify-content:center;padding:16px}
+#shotBox .card{background:var(--card);color:var(--ink);border-radius:22px;padding:16px;max-width:min(560px,100%);max-height:100%;overflow:auto}
+#shotBox img{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;background:#fff;-webkit-touch-callout:default}
+#shotBox p{font-size:14px;margin:10px 0}
+#shotSave{background:var(--acc);border-color:var(--acc);color:#fff}
 #hint{position:absolute;left:12px;bottom:12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.85);color:#14213d;padding:6px 10px;border-radius:10px;pointer-events:none;margin-right:12px}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#14213d;color:#fff;padding:8px 14px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90%;z-index:2}
 #toast.show{opacity:1}
@@ -129,6 +134,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
       <select id="scanKind" aria-label="Qué dibujo escaneas"></select></label>
   </div>
   <div id="camnote"></div>
+  <div id="shotBox" hidden role="dialog" aria-modal="true" aria-label="Imagen capturada"><div class="card"><img id="shotImg" alt="Imagen capturada"><p>Si no se descarga, mantén pulsada la imagen (o clic derecho › Guardar imagen como…).</p><div class="row"><button id="shotSave">Descargar imagen</button><button id="shotClose">Cerrar</button></div></div></div>
   <div id="arUI" hidden><div class="bar"><span id="arMsg"></span><button id="arPause">Parar movimiento</button><button id="arExit">Salir</button></div></div>
   <div class="lbl">Movimiento</div>
   <div class="row" id="modes">
@@ -798,7 +804,7 @@ async function startAR(){
   if(gp)await gp;
   if(live)camOff();
   if(!await openStream())return;
-  arCam=true;gyro=gyro0=null;addEventListener('deviceorientation',onOri);stage.classList.add('ar');
+  arCam=true;gyro=gyro0=null;addEventListener('deviceorientation',onOri);stage.classList.add('ar');$('snap').disabled=false;$('snap').textContent='Capturar foto';
   $('ar').classList.add('on');$('ar').textContent='Salir de la realidad aumentada';
   camNote('Realidad aumentada: el muñeco aparece sobre lo que ve la cámara. Mueve el móvil o la tablet y se quedará en su sitio. En el ordenador, arrástralo para girarlo.')}
 async function startXR(){
@@ -813,7 +819,7 @@ async function startXR(){
     ground.visible=!stream;cam.near=.1;cam.updateProjectionMatrix();$('ar').classList.remove('on');$('ar').textContent='Realidad aumentada'});
   $('ar').classList.add('on');$('ar').textContent='Salir de la realidad aumentada'}
 function stopAR(){if(xrSession){xrSession.end().catch(()=>{});return}
-  if(arCam){arCam=false;removeEventListener('deviceorientation',onOri);gyro=gyro0=null;closeStream();$('ar').classList.remove('on');$('ar').textContent='Realidad aumentada';camNote('')}}
+  if(arCam){arCam=false;removeEventListener('deviceorientation',onOri);gyro=gyro0=null;closeStream();$('snap').disabled=true;$('snap').textContent='Capturar dibujo';$('ar').classList.remove('on');$('ar').textContent='Realidad aumentada';camNote('')}}
 $('ar').onclick=startAR;$('arGo').onclick=startAR;$('arExit').onclick=()=>stopAR();
 for(const id of['arPause','arExit'])$(id).addEventListener('beforexrselect',e=>e.preventDefault());
 $('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';stream?.getTracks().forEach(t=>t.stop());stream=null;await openStream()};
@@ -829,7 +835,25 @@ function scanFrame(rebuild){const vw=video.videoWidth,vh=video.videoHeight;if(!v
   const sw=stage.clientWidth,sh=stage.clientHeight,sc=Math.max(sw/vw,sh/vh),ox=(sw-vw*sc)/2,oy=(sh-vh*sc)/2,[gx,gy,g]=guideRect();
   const r=processImg(video,(gx-ox)/sc,(gy-oy)/sc,g/sc,g/sc);if(!r)return false;
   scans++;useScan(r,rebuild||(kSel.value==='libre'&&scans%3===1));return true}
-$('snap').onclick=()=>{if(scanFrame(true)){saveGal();camOff();setMode('propio');toast('¡Dibujo capturado!')}else toast('No veo el dibujo. Acércalo al recuadro y busca buena luz.')};
+/* Capturar: guarda una imagen en el dispositivo (el dibujo escaneado, o la foto de la realidad aumentada) */
+let shot=null;
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())};
+function toBlob(url){const[h,b]=url.split(','),bin=atob(b),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:h.slice(5,h.indexOf(';'))})}
+function showShot(url,name){shot={url,name};$('shotImg').src=url;$('shotBox').hidden=false;$('shotSave').focus()}
+function arPhoto(){const pr=Math.min(devicePixelRatio,2),w=Math.round(stage.clientWidth*pr),h=Math.round(stage.clientHeight*pr),c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const vw=video.videoWidth,vh=video.videoHeight;if(vw){const sc=Math.max(w/vw,h/vh);g.drawImage(video,(w-vw*sc)/2,(h-vh*sc)/2,vw*sc,vh*sc)}
+  R.render(scene,cam);g.drawImage(R.domElement,0,0,w,h);return c.toDataURL('image/jpeg',.92)}
+$('snap').onclick=()=>{
+  if(arCam){showShot(arPhoto(),'realidad-aumentada-'+kind+'-'+stamp()+'.jpg');return}
+  if(scanFrame(true)){saveGal();camOff();setMode('propio');showShot(cv.toDataURL('image/png'),'dibujo-'+kind+'-'+stamp()+'.png')}
+  else toast('No veo el dibujo. Acércalo al recuadro y busca buena luz.')};
+$('shotSave').onclick=async()=>{if(!shot)return;const blob=toBlob(shot.url);
+  // en móvil y tablet: menú de compartir → «Guardar imagen» (Fotos / Galería)
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare){try{const file=new File([blob],shot.name,{type:blob.type});if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Dibujos vivos'});return}}catch(e){if(e&&e.name==='AbortError')return}}
+  await saveFile(shot.name,blob)};
+$('shotClose').onclick=()=>{$('shotBox').hidden=true};
+$('shotBox').addEventListener('click',e=>{if(e.target===$('shotBox'))$('shotBox').hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape')$('shotBox').hidden=true});
 
 /* ---------- plantillas, galería y descargas ---------- */
 function markTpl(){document.querySelectorAll('#tpl [data-k]').forEach(b=>b.classList.toggle('on',b.dataset.k===kind))}
