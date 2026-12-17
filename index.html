@@ -16,6 +16,7 @@ button,.btn,select{font:inherit;font-weight:800;font-size:15px;min-height:44px;p
 button:focus-visible,.btn:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
 button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 input[type=range]{accent-color:var(--acc);width:100%;height:44px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -83,11 +84,13 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
     <div class="row"><button data-k="pez">Pez</button><button data-k="mariposa">Mariposa</button><button data-k="rana">Rana</button><button data-k="caracol">Caracol</button><button data-k="flor">Flor</button><button data-k="arbol">Árbol</button></div>
     <div class="lbl">Los cinco sentidos</div>
     <div class="row"><button data-k="ojo">Ojo · vista</button><button data-k="oreja">Oreja · oído</button><button data-k="nariz">Nariz · olfato</button><button data-k="boca">Lengua · gusto</button><button data-k="mano">Mano · tacto</button></div>
-    <div class="lbl">La Tierra y más</div>
-    <div class="row"><button data-k="volcan">Volcán</button><button data-k="monstruo">Monstruo</button><button data-k="libre">Dibujo libre</button></div>
+    <div class="lbl">Animales</div>
+    <div class="row"><button data-k="pinguino">Pingüino</button><button data-k="raton">Ratón</button><button data-k="leon">León</button><button data-k="leopardo">Leopardo</button><button data-k="oso">Oso</button><button data-k="cocodrilo">Cocodrilo</button></div>
+    <div class="lbl">Formas, la Tierra y más</div>
+    <div class="row"><button data-k="corazon">Corazón</button><button data-k="estrella">Estrella</button><button data-k="volcan">Volcán</button><button data-k="monstruo">Monstruo</button><button data-k="libre">Dibujo libre</button></div>
   </div>
   <button id="dlall">Descargar todos los dibujos (.zip)</button>
-  <p class="small">El ZIP trae las 13 plantillas en un PDF listo para imprimir, cada plantilla en PNG y todos tus dibujos coloreados.</p>
+  <p class="small">El ZIP trae las 21 plantillas en un PDF listo para imprimir, cada plantilla en PNG y todos tus dibujos coloreados.</p>
   <div class="lbl" id="galT">Mis dibujos</div>
   <div id="gal"><span class="small" style="margin:0">Cada vez que pulsas «¡Dar vida!» el dibujo se guarda aquí.</span></div>
 </section>
@@ -99,6 +102,11 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
 #guide{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:3px dashed #fff;border-radius:18px;display:none;pointer-events:none;box-shadow:0 0 0 2000px rgba(0,0,0,.18)}
 #stage.live #video,#stage.live #guide{display:block}
+#stage.ar #guide{display:none}
+#arGo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--acc);border-color:var(--acc);color:#fff;font-size:18px;min-height:56px;z-index:3}
+#arUI{position:fixed;inset:0;pointer-events:none;z-index:10}
+#arUI .bar{pointer-events:auto;position:absolute;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:rgba(20,33,61,.85);color:#fff;border-radius:16px;padding:10px 12px;font-weight:700}
+#arUI .bar span{flex:1 1 200px}
 #hint{position:absolute;left:12px;bottom:12px;font-size:13px;font-weight:700;background:rgba(255,255,255,.85);color:#14213d;padding:6px 10px;border-radius:10px;pointer-events:none;margin-right:12px}
 #toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#14213d;color:#fff;padding:8px 14px;border-radius:12px;font-weight:700;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90%;z-index:2}
 #toast.show{opacity:1}
@@ -108,17 +116,19 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px}
 </style>
 <section class="panel" aria-label="Escenario 3D">
-  <div id="stage"><video id="video" autoplay playsinline muted></video><div id="guide"></div><div id="hint">Arrastra para girar · toca el muñeco para que reaccione · rueda para acercar</div><div id="toast"></div></div>
+  <div id="stage"><video id="video" autoplay playsinline muted></video><div id="guide"></div><div id="hint">Arrastra para girar · toca el muñeco para que reaccione · rueda para acercar</div><div id="toast"></div><button id="arGo" hidden>Ver en realidad aumentada</button></div>
   <div class="lbl">Cámara</div>
   <div class="row">
     <button id="cam">Cámara en vivo</button>
+    <button id="ar">Realidad aumentada</button>
     <button id="snap" disabled>Capturar dibujo</button>
     <button id="flip" hidden>Cambiar cámara</button>
-    <label class="btn">Hacer o subir foto<input type="file" id="photo" accept="image/*" capture="environment"></label>
+    <label class="btn">Subir fotos<input type="file" id="photo" accept="image/*" capture="environment"></label>
     <label class="row" style="gap:6px;font-weight:800;font-size:14px">Estoy escaneando
       <select id="scanKind" aria-label="Qué dibujo escaneas"></select></label>
   </div>
   <div id="camnote"></div>
+  <div id="arUI" hidden><div class="bar"><span id="arMsg"></span><button id="arPause">Parar movimiento</button><button id="arExit">Salir</button></div></div>
   <div class="lbl">Movimiento</div>
   <div class="row" id="modes">
     <button data-m="propio">Su movimiento</button>
@@ -130,6 +140,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
     <button data-m="girar">Girar</button>
     <button data-m="erupcion">Erupción</button>
   </div>
+  <button id="pause" style="margin-top:8px">Parar movimiento</button>
   <div class="grid2">
     <div><div class="lbl">Volumen</div><input type="range" id="puff" min="0.3" max="1.8" step="0.05" value="1" aria-label="Volumen"></div>
     <div><div class="lbl">Velocidad</div><input type="range" id="speed" min="0.2" max="2.5" step="0.05" value="1" aria-label="Velocidad"></div>
@@ -138,50 +149,7 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 </section>
 </main>
 
-<style>
-#ayuda{max-width:1240px;margin:0 auto;padding:0 16px 40px}
-#ayuda details{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:4px 18px}
-#ayuda summary{cursor:pointer;font-family:"Baloo 2",Nunito,sans-serif;font-size:24px;font-weight:800;min-height:52px;display:flex;align-items:center}
-#ayuda h3{font-size:18px;margin:18px 0 6px}
-#ayuda li{margin:4px 0}
-#ayuda .cols{display:grid;gap:0 28px}
-@media(min-width:900px){#ayuda .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
-</style>
-<section id="ayuda">
-<details>
-<summary>Cómo ponerla en tu web y usar la cámara</summary>
-<div class="cols">
-<div>
-<p>La app está publicada en <a href="https://gizquierdo89-dotcom.github.io/dibujos-vivos/" target="_blank" rel="noopener"><b>https://gizquierdo89-dotcom.github.io/dibujos-vivos/</b></a>. Para usar la <b>cámara en directo</b> hay que abrirla en su propia pestaña desde esa dirección.</p>
-<h3>1. Ponerla en Google Sites</h3>
-<ul>
-<li><b>Dentro de la página:</b> Insertar › Insertar › Insertar código, y pega el código de la app para Google Sites. Funciona todo dentro del Site: pintar, plantillas, 3D, fotos y descargas.</li>
-<li><b>Cámara en directo:</b> Google Sites no deja usar la cámara dentro de sus páginas. Al pulsar «Cámara en vivo», la app se abre sola en otra pestaña con la cámara encendida.</li>
-<li><b>También con un botón:</b> Insertar › Botón con la dirección de la app, para abrirla a pantalla completa.</li>
-</ul>
-</div>
-<div>
-<h3>2. Permiso de cámara en cada aparato</h3>
-<p>La primera vez que pulses «Cámara en vivo», el navegador pregunta: pulsa «Permitir». Si dijiste que no:</p>
-<ul>
-<li><b>Ordenador (Chrome, Edge, Safari):</b> candado junto a la dirección › Cámara › Permitir, y recarga.</li>
-<li><b>Mac:</b> además, Ajustes del Sistema › Privacidad y seguridad › Cámara › activa tu navegador.</li>
-<li><b>Windows:</b> Configuración › Privacidad y seguridad › Cámara › activa el acceso, también para aplicaciones de escritorio.</li>
-<li><b>iPhone y iPad:</b> Ajustes › Apps › Safari (o Chrome) › Cámara › Preguntar o Permitir. En versiones antiguas: Ajustes › Safari › Cámara.</li>
-<li><b>Android:</b> en Chrome, candado › Permisos › Cámara › Permitir. Si no aparece: Ajustes › Aplicaciones › Chrome › Permisos › Cámara.</li>
-</ul>
-<h3>Consejos para escanear</h3>
-<ul>
-<li>Imprime las plantillas con «Descargar todos los dibujos».</li>
-<li>Usa buena luz y papel blanco, y encaja el dibujo en el recuadro.</li>
-<li>Elige en «Estoy escaneando» qué plantilla es, para que se mueva a su manera.</li>
-<li>Si se ve la cámara equivocada, pulsa «Cambiar cámara».</li>
-<li>Si subes o dibujas algo redondo (una pelota, un planeta, una cara…) con «Dibujo libre», se convierte en una bola que bota y rueda.</li>
-</ul>
-</div>
-</div>
-</details>
-</section>
+
 
 <!-- librerías incluidas: three.js r128 (MIT), JSZip 3.10.1 (MIT), jsPDF 2.5.1 (MIT) -->
 <script>/**
@@ -679,7 +647,8 @@ function ln(){cx.strokeStyle='#1b1b1b';cx.lineWidth=7;cx.lineJoin=cx.lineCap='ro
 const P=f=>{cx.beginPath();f();cx.fill();cx.stroke()};
 const APPLES=[[220,170],[305,205],[245,280],[180,255],[318,140],[350,270]];
 const FING=[[215,250,200,92,46],[256,240,256,70,46],[297,250,312,92,46],[335,270,372,150,40],[175,330,92,238,46]];
-const NAMES={pez:'Pez',mariposa:'Mariposa',rana:'Rana',caracol:'Caracol',flor:'Flor',arbol:'Árbol',ojo:'Ojo (vista)',oreja:'Oreja (oído)',nariz:'Nariz (olfato)',boca:'Lengua (gusto)',mano:'Mano (tacto)',volcan:'Volcán',monstruo:'Monstruo',libre:'Dibujo libre'};
+const NAMES={pez:'Pez',mariposa:'Mariposa',rana:'Rana',caracol:'Caracol',flor:'Flor',arbol:'Árbol',ojo:'Ojo (vista)',oreja:'Oreja (oído)',nariz:'Nariz (olfato)',boca:'Lengua (gusto)',mano:'Mano (tacto)',volcan:'Volcán',monstruo:'Monstruo',pinguino:'Pingüino',raton:'Ratón',leon:'León',leopardo:'Leopardo',oso:'Oso',cocodrilo:'Cocodrilo',corazon:'Corazón',estrella:'Estrella',libre:'Dibujo libre'};
+const LEGS=[[170,330,165,445],[215,340,220,448],[300,340,295,448],[345,330,350,445]];
 const KEYS=Object.keys(NAMES).filter(k=>k!=='libre');
 const TPL={
   pez(){white();ln();
@@ -779,6 +748,78 @@ const TPL={
     P(()=>cx.arc(256,212,44,0,7));cx.fillStyle='#1b1b1b';cx.beginPath();cx.arc(256,220,18,0,7);cx.fill();
     cx.beginPath();cx.moveTo(200,278);cx.quadraticCurveTo(256,318,312,278);cx.stroke();
     return[[150,250,'#35c27a'],[256,362,'#ffc93c'],[140,125,'#ff4f7b'],[372,125,'#ff4f7b'],[176,452,'#7c5cff'],[336,452,'#7c5cff'],[72,300,'#35c27a'],[440,300,'#35c27a']]},
+  pinguino(){white();ln();
+    for(const s of[-1,1])P(()=>cx.ellipse(256+s*116,300,30,85,-s*.35,0,7));
+    P(()=>cx.ellipse(256,290,120,165,0,0,7));
+    P(()=>cx.ellipse(256,320,80,125,0,0,7));
+    for(const s of[-1,1]){P(()=>cx.arc(256+s*30,200,14,0,7));cx.fillStyle='#1b1b1b';cx.beginPath();cx.arc(256+s*30,203,6,0,7);cx.fill();cx.fillStyle='#fff'}
+    P(()=>{cx.moveTo(238,222);cx.lineTo(274,222);cx.lineTo(256,250);cx.closePath()});
+    for(const s of[-1,1])P(()=>cx.ellipse(256+s*46,458,40,16,0,0,7));
+    return[[256,140,'#2a3550'],[118,300,'#2a3550'],[394,300,'#2a3550'],[256,232,'#ff7a1a'],[210,460,'#ff7a1a'],[302,460,'#ff7a1a']]},
+  raton(){white();ln();
+    cx.lineWidth=9;cx.beginPath();cx.moveTo(330,420);cx.quadraticCurveTo(440,450,430,360);cx.quadraticCurveTo(420,300,470,280);cx.stroke();cx.lineWidth=7;
+    P(()=>cx.ellipse(256,370,95,85,0,0,7));
+    for(const s of[-1,1]){P(()=>cx.arc(256+s*86,150,60,0,7));cx.beginPath();cx.arc(256+s*86,150,35,0,7);cx.stroke()}
+    P(()=>cx.ellipse(256,240,105,90,0,0,7));
+    cx.fillStyle='#1b1b1b';for(const s of[-1,1]){cx.beginPath();cx.arc(256+s*36,225,12,0,7);cx.fill()}cx.fillStyle='#fff';
+    P(()=>cx.arc(256,275,13,0,7));
+    cx.lineWidth=4;cx.beginPath();for(const s of[-1,1]){cx.moveTo(256+s*28,276);cx.lineTo(256+s*96,262);cx.moveTo(256+s*28,284);cx.lineTo(256+s*96,294)}cx.stroke();cx.lineWidth=7;
+    for(const s of[-1,1])P(()=>cx.ellipse(256+s*41,452,30,14,0,0,7));
+    return[[256,195,'#b9bfcc'],[256,410,'#b9bfcc'],[170,100,'#b9bfcc'],[342,100,'#b9bfcc'],[170,150,'#f7b6c8'],[342,150,'#f7b6c8'],[256,275,'#ff4f7b'],[215,454,'#f7b6c8'],[297,454,'#f7b6c8']]},
+  leon(){white();ln();
+    cx.lineWidth=12;cx.beginPath();cx.moveTo(330,430);cx.quadraticCurveTo(440,440,420,330);cx.stroke();cx.lineWidth=7;
+    P(()=>cx.arc(420,320,22,0,7));
+    P(()=>cx.ellipse(256,420,105,65,0,0,7));
+    const C=[[256,230,130]];for(let i=0;i<12;i++){const a=i*Math.PI/6;C.push([256+120*Math.cos(a),230+120*Math.sin(a),42])}
+    cx.lineWidth=14;C.forEach(c=>{cx.beginPath();cx.arc(c[0],c[1],c[2],0,7);cx.stroke()});C.forEach(c=>{cx.beginPath();cx.arc(c[0],c[1],c[2],0,7);cx.fill()});cx.lineWidth=7;
+    for(const s of[-1,1])P(()=>cx.arc(256+s*72,155,26,0,7));
+    P(()=>cx.arc(256,238,95,0,7));
+    cx.fillStyle='#1b1b1b';for(const s of[-1,1]){cx.beginPath();cx.arc(256+s*34,220,10,0,7);cx.fill()}
+    cx.fillStyle='#6b3b1f';cx.beginPath();cx.moveTo(238,252);cx.lineTo(274,252);cx.lineTo(256,272);cx.closePath();cx.fill();cx.stroke();cx.fillStyle='#fff';
+    cx.lineWidth=5;cx.beginPath();cx.moveTo(256,272);cx.lineTo(256,284);cx.moveTo(256,284);cx.arc(240,284,16,0,Math.PI);cx.moveTo(288,284);cx.arc(272,284,16,0,Math.PI);cx.stroke();cx.lineWidth=7;
+    return[[256,95,'#d9711c'],[256,318,'#ffc93c'],[184,150,'#ffc93c'],[328,150,'#ffc93c'],[256,462,'#ffc93c'],[420,320,'#d9711c'],[422,377,'#d9711c']]},
+  leopardo(){white();
+    const draw=(add,col)=>{cx.strokeStyle=cx.fillStyle=col;cx.lineCap=cx.lineJoin='round';
+      cx.lineWidth=34+add;LEGS.forEach(l=>{cx.beginPath();cx.moveTo(l[0],l[1]);cx.lineTo(l[2],l[3]);cx.stroke()});
+      cx.lineWidth=20+add;cx.beginPath();cx.moveTo(110,285);cx.quadraticCurveTo(40,260,62,170);cx.stroke();
+      cx.lineWidth=70+add;cx.beginPath();cx.moveTo(330,280);cx.lineTo(392,248);cx.stroke();
+      cx.lineWidth=add||1;cx.beginPath();cx.ellipse(250,300,150,62,0,0,7);cx.fill();if(add)cx.stroke();
+      cx.beginPath();cx.arc(410,240,52,0,7);cx.fill();if(add)cx.stroke();
+      for(const e of[[382,192],[432,190]]){cx.beginPath();cx.arc(e[0],e[1],17,0,7);cx.fill();if(add)cx.stroke()}};
+    draw(14,'#1b1b1b');draw(0,'#fff');ln();cx.fillStyle='#1b1b1b';
+    [[160,280],[200,312],[245,268],[290,300],[330,272],[130,312],[215,255],[265,330],[355,305],[390,268],[440,262],[175,345],[300,350],[80,240],[62,195]].forEach(p=>{cx.beginPath();cx.arc(p[0],p[1],9,0,7);cx.fill()});
+    cx.beginPath();cx.arc(425,232,7,0,7);cx.fill();cx.beginPath();cx.ellipse(456,250,9,7,0,0,7);cx.fill();
+    cx.lineWidth=5;cx.beginPath();cx.moveTo(456,257);cx.quadraticCurveTo(450,272,435,268);cx.stroke();cx.lineWidth=7;
+    return[[250,338,'#f2b134']]},
+  oso(){white();ln();
+    for(const s of[-1,1])P(()=>cx.ellipse(256+s*116,320,38,70,-s*.4,0,7));
+    P(()=>cx.ellipse(256,340,115,120,0,0,7));
+    cx.beginPath();cx.ellipse(256,355,65,75,0,0,7);cx.stroke();
+    for(const s of[-1,1]){P(()=>cx.ellipse(256+s*61,452,50,32,0,0,7));cx.beginPath();cx.arc(256+s*61,456,13,0,7);cx.stroke()}
+    for(const s of[-1,1]){P(()=>cx.arc(256+s*70,105,32,0,7));cx.beginPath();cx.arc(256+s*70,105,17,0,7);cx.stroke()}
+    P(()=>cx.arc(256,170,85,0,7));
+    P(()=>cx.ellipse(256,203,40,30,0,0,7));
+    cx.fillStyle='#1b1b1b';cx.beginPath();cx.ellipse(256,190,14,10,0,0,7);cx.fill();for(const s of[-1,1]){cx.beginPath();cx.arc(256+s*30,150,9,0,7);cx.fill()}
+    cx.lineWidth=5;cx.beginPath();cx.moveTo(256,200);cx.lineTo(256,212);cx.stroke();cx.lineWidth=7;
+    return[[200,180,'#8a5a3b'],[160,330,'#8a5a3b'],[118,330,'#8a5a3b'],[394,330,'#8a5a3b'],[256,365,'#e8c39e'],[238,215,'#e8c39e'],[186,82,'#8a5a3b'],[326,82,'#8a5a3b'],[186,105,'#e8c39e'],[326,105,'#e8c39e'],[195,438,'#8a5a3b'],[317,438,'#8a5a3b'],[195,456,'#e8c39e'],[317,456,'#e8c39e']]},
+  cocodrilo(){white();ln();
+    for(const x of[150,200,290,330])P(()=>cx.ellipse(x,362,18,28,0,0,7));
+    P(()=>{cx.moveTo(95,268);cx.quadraticCurveTo(40,280,14,332);cx.quadraticCurveTo(60,328,95,334);cx.closePath()});
+    P(()=>{cx.moveTo(330,258);cx.lineTo(455,272);cx.quadraticCurveTo(482,288,455,304);cx.lineTo(330,322);cx.closePath()});
+    P(()=>cx.ellipse(220,300,135,55,0,0,7));
+    cx.beginPath();cx.moveTo(352,292);cx.lineTo(466,289);cx.stroke();
+    cx.lineWidth=3;for(let x=370;x<=450;x+=20){cx.beginPath();cx.moveTo(x,292);cx.lineTo(x+6,301);cx.lineTo(x+12,292);cx.closePath();cx.fill();cx.stroke()}cx.lineWidth=7;
+    P(()=>cx.arc(340,245,20,0,7));cx.fillStyle='#1b1b1b';cx.beginPath();cx.arc(344,245,8,0,7);cx.fill();
+    cx.fillStyle='#1f7a45';cx.lineWidth=4;for(let x=120;x<=300;x+=36){const y=300-55*Math.sqrt(Math.max(0,1-((x-220)/135)**2));cx.beginPath();cx.moveTo(x-12,y+4);cx.lineTo(x,y-18);cx.lineTo(x+12,y+4);cx.closePath();cx.fill();cx.stroke()}cx.lineWidth=7;
+    return[[220,312,'#2e9e5b'],[70,305,'#2e9e5b'],[400,278,'#2e9e5b'],[385,306,'#8fd18a'],[150,380,'#1f7a45'],[200,380,'#1f7a45'],[290,380,'#1f7a45'],[330,378,'#1f7a45']]},
+  corazon(){white();ln();
+    P(()=>{cx.moveTo(256,450);cx.bezierCurveTo(70,330,50,140,170,120);cx.bezierCurveTo(220,112,250,150,256,180);cx.bezierCurveTo(262,150,292,112,342,120);cx.bezierCurveTo(462,140,442,330,256,450)});
+    return[[256,300,'#ff4f7b']]},
+  estrella(){white();ln();
+    P(()=>{for(let i=0;i<10;i++){const r=i%2?88:210,a=-Math.PI/2+i*Math.PI/5,x=256+r*Math.cos(a),y=275+r*Math.sin(a);i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.closePath()});
+    cx.fillStyle='#1b1b1b';for(const s of[-1,1]){cx.beginPath();cx.arc(256+s*31,262,9,0,7);cx.fill()}
+    cx.lineWidth=5;cx.beginPath();cx.arc(256,282,22,.25,Math.PI-.25);cx.stroke();cx.lineWidth=7;
+    return[[256,330,'#ffc93c']]},
   libre(){white();return[]}
 };
 /* marco de cada plantilla, para encajar las fotos y la cámara */
@@ -794,11 +835,12 @@ scene.add(new THREE.HemisphereLight(0xffffff,0x8d9cc4,.9));
 const sun=new THREE.DirectionalLight(0xffffff,.75);sun.position.set(2.5,5,4);scene.add(sun);
 const rim=new THREE.DirectionalLight(0xbfe4ff,.4);rim.position.set(-3,2,-4);scene.add(rim);
 const ground=new THREE.Mesh(new THREE.CircleGeometry(3.4,72),new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,transparent:true,opacity:.5}));
-ground.rotation.x=-Math.PI/2;scene.add(ground);
+const world=new THREE.Group();scene.add(world);
+ground.rotation.x=-Math.PI/2;world.add(ground);
 const shc=document.createElement('canvas');shc.width=shc.height=128;{const g=shc.getContext('2d'),gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(20,33,61,.45)');gr.addColorStop(1,'rgba(20,33,61,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
 const shadow=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shc),transparent:true,depthWrite:false}));
-shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;scene.add(shadow);
-const holder=new THREE.Group(),body=new THREE.Group();holder.add(body);scene.add(holder);
+shadow.rotation.x=-Math.PI/2;shadow.position.y=.01;world.add(shadow);
+const holder=new THREE.Group(),body=new THREE.Group();holder.add(body);world.add(holder);
 let isBall=false,mesh=null,B=null,PX=null,PY=null,SG=null,W=2,H=2,OX=0,MY=0,spawn=-9,tap=-9,clean=true,builtKind='libre',autoMode='saltar';
 const wx=px=>px/256-1-OX,wy=py=>1-py/256-MY;
 const rotXY=(o,a,b,ang)=>{const c=Math.cos(ang),s=Math.sin(ang),dx=o.x-a,dy=o.y-b;o.x=a+dx*c-dy*s;o.y=b+dx*s+dy*c};
@@ -807,7 +849,7 @@ const rotXZ=(o,a,ang)=>{const c=Math.cos(ang),s=Math.sin(ang),dx=o.x-a,z=o.z;o.x
 /* efectos: chispas, lava, ondas de sonido, aroma */
 function pts(n,size,col,parent){const p=new Float32Array(n*3).fill(-50),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
   const m=new THREE.PointsMaterial({size,color:col,vertexColors:col===undefined,transparent:true,opacity:1,depthWrite:false});const o=new THREE.Points(g,m);o.frustumCulled=false;parent.add(o);return{p,g,m,v:new Float32Array(n*3),l:new Float32Array(n),n,o}}
-const spark=pts(70,.09,undefined,scene);spark.g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(210),3));spark.m.opacity=0;
+const spark=pts(70,.09,undefined,world);spark.g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(210),3));spark.m.opacity=0;
 function burst(){const cs=[0xff4f7b,0xffc93c,0x2bb3ff,0x35c27a,0x7c5cff].map(c=>new THREE.Color(c)),col=spark.g.attributes.color.array;
   for(let i=0;i<70;i++){spark.p.set([holder.position.x,H*.5+holder.position.y,holder.position.z],i*3);const a=Math.random()*6.283,u=Math.random()*2-1,v=1.5+Math.random()*2.5,q=Math.sqrt(1-u*u);
     spark.v.set([Math.cos(a)*q*v,u*v+1.2,Math.sin(a)*q*v],i*3);const c=cs[i%5];col.set([c.r,c.g,c.b],i*3)}spark.g.attributes.color.needsUpdate=true;spark.m.opacity=1}
@@ -900,6 +942,49 @@ const M={
       if(o.py<170&&Math.abs(o.px-256)>55){const s=o.px<256?-1:1;rotXY(o,wx(256+s*90),wy(160),Math.sin(t*10)*.08*s)}
       const d=Math.hypot(o.px-256,o.py-212),f=d<44?1:sm(56,44,d),b=blink(t,2.7,.25),Y=wy(212);o.y=Y+(o.y-Y)*(1-.85*b*f)},
     g(t,G){const q=(t*1.6)%1,c=Math.max(0,1-Math.min(q,1-q)*7);G.y=4*q*(1-q)*.6;G.sy=1-.22*c+.06*(1-c);G.sx=1+.13*c;G.ry=Math.sin(t*.5)*.5}},
+  pinguino:{info:'Camina como un pingüino, balanceándose y aleteando.',
+    bump:(x,y)=>{const b=edome(x,y,256,290,120,165,7);return[b+edome(x,y,256,320,80,125,3)+dome(x,y,256,236,22,5),b]},
+    v(o,t){for(const s of[-1,1])if(s*(o.px-256)>123&&o.py>200&&o.py<400)rotXY(o,wx(256+s*112),wy(235),s*(Math.sin(t*8)*.25+.25));
+      if(o.py>440){const s=o.px<256?1:-1;o.y+=Math.max(0,Math.sin(t*6)*s)*.05}},
+    g(t,G){G.rz=Math.sin(t*6)*.13;G.x=Math.sin(t*.5);G.y=Math.abs(Math.sin(t*6))*.03;G.ry=Math.cos(t*.5)*.4}},
+  raton:{info:'Corretea de un lado a otro moviendo las orejas, los bigotes y la cola.',
+    bump:(x,y)=>{const h=edome(x,y,256,240,105,90,7),b=edome(x,y,256,370,95,85,7),e=dome(x,y,170,150,60,2)+dome(x,y,342,150,60,2);return[h+b+e+dome(x,y,256,275,14,4),h+b+e]},
+    v(o,t){const inH=edome(o.px,o.py,256,240,105,90,1)>0,inB=edome(o.px,o.py,256,370,95,85,1)>0;
+      if(!inH&&o.py<205){const s=o.px<256?-1:1;rotXY(o,wx(256+s*70),wy(185),s*Math.sin(t*7)*.14)}
+      if(inH&&o.py>255&&o.py<300&&Math.abs(o.px-256)>26)o.y+=Math.sin(t*24)*.012;
+      if(!inH&&!inB&&o.px>320&&o.py>270)rotXY(o,wx(335),wy(425),Math.sin(t*5)*.3)},
+    g(t,G){G.x=Math.sin(t*1.1)*1.1;G.y=Math.abs(Math.sin(t*11))*.05;G.ry=Math.cos(t*1.1)*.6;G.rz=Math.sin(t*11)*.03}},
+  leon:{info:'Ruge sacudiendo la melena y mueve la cola.',
+    bump:(x,y)=>{const m=dome(x,y,256,230,168,6),b=edome(x,y,256,420,105,65,7);return[m+b+dome(x,y,256,238,95,5)+dome(x,y,256,262,20,3),m+b]},
+    v(o,t){const d=Math.hypot(o.px-256,o.py-230),q=t%3.5,r=q<.7?Math.sin(q/.7*Math.PI):0;
+      if(d<170){const a=Math.atan2(o.py-230,o.px-256),w=1+Math.sin(t*5+a*6)*.04*sm(95,165,d),s=(1+.12*r)*w,X=wx(256),Y=wy(230);o.x=X+(o.x-X)*s;o.y=Y+(o.y-Y)*s;if(o.s>0)o.z+=.06*r}
+      else if(o.px>330&&edome(o.px,o.py,256,420,105,65,1)===0)rotXY(o,wx(335),wy(430),Math.sin(t*3)*.3)},
+    g(t,G){const q=t%3.5,r=q<.7?Math.sin(q/.7*Math.PI):0;G.ry=Math.sin(t*.4)*.5;G.rx=-.1*r;G.x=Math.sin(t*40)*.01*r}},
+  leopardo:{info:'Camina con elegancia moviendo las patas, la cola y la cabeza.',
+    bump:(x,y)=>{let b=edome(x,y,250,300,150,62,8)+dome(x,y,410,240,52,7);LEGS.forEach(l=>{const d=segd(x,y,l[0],l[1],l[2],l[3])[0];if(d<17)b=Math.max(b,4*Math.sqrt(1-(d/17)**2))});return[b,b]},
+    v(o,t){LEGS.forEach((l,i)=>{const d=segd(o.px,o.py,l[0],l[1],l[2],l[3])[0];if(d<26&&o.py>335)rotXY(o,wx(l[0]),wy(l[1]),Math.sin(t*5+(i%2?0:Math.PI)+(i>1?Math.PI/2:0))*.35*sm(335,375,o.py))});
+      if(o.px<115&&o.py<300)rotXY(o,wx(110),wy(285),Math.sin(t*3)*.25);
+      if(o.px>360&&o.py<300)o.y+=Math.sin(t*10)*.015},
+    g(t,G){const a=t*.35;G.x=Math.cos(a)*1.1;G.z=Math.sin(a)*1.1;G.ry=-Math.PI/2-a;G.y=Math.abs(Math.sin(t*5))*.02}},
+  oso:{info:'Saluda con la mano, ladea la cabeza y respira tranquilo.',
+    bump:(x,y)=>{const h=dome(x,y,256,170,85,7),b=edome(x,y,256,340,115,120,9),a=edome(x,y,140,320,38,70,4)+edome(x,y,372,320,38,70,4),l=edome(x,y,195,452,50,32,4)+edome(x,y,317,452,50,32,4),e=dome(x,y,186,105,32,3)+dome(x,y,326,105,32,3);return[h+b+a+l+e+edome(x,y,256,203,40,30,4),h+b+a+l+e]},
+    v(o,t){if(o.px>340&&o.py>235&&o.py<400){const qb=Math.sqrt(((o.px-256)/115)**2+((o.py-340)/120)**2);rotXY(o,wx(362),wy(262),(Math.sin(t*5)*.3+.5)*sm(1,1.22,qb))}
+      if(o.py<258)rotXY(o,wx(256),wy(258),Math.sin(t*1.5)*.12);
+      const bl=edome(o.px,o.py,256,340,115,120,1);if(bl>0&&o.py>258){const s=1+Math.sin(t*2)*.03*bl,X=wx(256);o.x=X+(o.x-X)*s;o.z*=s}},
+    g(t,G){G.ry=Math.sin(t*.4)*.4;G.rz=Math.sin(t*1.5)*.04}},
+  cocodrilo:{info:'Abre y cierra la boca, mueve la cola y camina.',
+    bump:(x,y)=>{const b=edome(x,y,220,300,135,55,8)+edome(x,y,395,288,75,26,4)+dome(x,y,340,245,20,5);return[b,b]},
+    v(o,t){const q=t%2.4,op=q<1?Math.sin(q*Math.PI)**2:0;
+      if(o.px>352&&o.py<291)rotXY(o,wx(352),wy(291),op*.35*sm(352,372,o.px));
+      if(o.px<105)rotXZ(o,wx(105),Math.sin(t*3)*.35*sm(105,20,o.px));
+      [150,200,290,330].forEach((x,i)=>{if(Math.abs(o.px-x)<22&&o.py>345)o.x+=Math.sin(t*5+i*Math.PI/2)*.04})},
+    g(t,G){const a=t*.25;G.x=Math.cos(a);G.z=Math.sin(a);G.ry=-Math.PI/2-a}},
+  corazon:{info:'Late con fuerza y flota.',
+    bump:(x,y)=>{const b=edome(x,y,256,270,190,175,10);return[b,b]},
+    g(t,G){const q=t%1.1,b=Math.exp(-(((q-.1)/.06)**2))+.6*Math.exp(-(((q-.32)/.06)**2));G.sx=G.sy=1+.13*b;G.y=.5+Math.sin(t*1.2)*.1;G.ry=Math.sin(t*.7)*.5}},
+  estrella:{info:'Gira, flota y brilla.',fx:'twinkle',
+    bump:(x,y)=>{const b=dome(x,y,256,275,215,9);return[b,b]},
+    g(t,G){G.ry=t*1.2;G.y=.6+Math.sin(t*1.8)*.15;G.rz=Math.sin(t*.9)*.15}},
   libre:{bump:()=>[0,0]}
 };
 
@@ -976,7 +1061,7 @@ function genGroup(m,t,G){
   else if(m==='pelota'){const q=(t*1.3)%1,c=Math.max(0,1-Math.min(q,1-q)*8);G.x=Math.sin(t*.6)*1.2;G.y=4*q*(1-q)*.9;G.sy=1-.2*c;G.sx=1+.12*c;G.y-=(1-G.sy)*H/2;G.spin=-G.x/Math.max(.2,W/2)}}
 const o={x:0,y:0,z:0,px:0,py:0,s:1};
 function animate(t,curl){
-  const own=mode==='propio'&&M[builtKind]?.v,gm=mode==='propio'?(own?null:autoMode):mode,gf=gm&&GEN[gm];
+  const K0=M[builtKind],own=mode==='propio'&&K0?.v,gm=mode==='propio'?(own||K0?.g?null:autoMode):mode,gf=gm&&GEN[gm];
   if(!own&&!gf){if(!clean){mesh.geometry.attributes.position.array.set(B);mesh.geometry.attributes.position.needsUpdate=true;mesh.geometry.computeVertexNormals();clean=true}return}
   const p=mesh.geometry.attributes.position.array,K=M[builtKind];
   for(let i=0,v=0;i<p.length;i+=3,v++){o.x=B[i];o.y=B[i+1];o.z=B[i+2];o.px=PX[v];o.py=PY[v];o.s=SG[v];
@@ -984,24 +1069,31 @@ function animate(t,curl){
   mesh.geometry.attributes.position.needsUpdate=true;mesh.geometry.computeVertexNormals();clean=false}
 function info(){const K=M[builtKind];$('moveInfo').textContent=mode==='propio'?(K?.info?NAMES[builtKind]+': '+K.info:(isBall?'Dibujo redondo: se convierte en una bola que bota y rueda.':'Dibujo libre: elige el movimiento según su forma.')):'Lo que pintes aparece en el muñeco al momento. Si cambias la forma, pulsa otra vez «¡Dar vida!».'}
 function setMode(m){mode=m;document.querySelectorAll('#modes button').forEach(b=>b.classList.toggle('on',b.dataset.m===m));info()}
+function setPause(p){paused=p;for(const id of['pause','arPause']){$(id).textContent=p?'Reanudar movimiento':'Parar movimiento';$(id).classList.toggle('on',p)}}
+$('pause').onclick=()=>setPause(!paused);$('arPause').onclick=()=>setPause(!paused);
 $('modes').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
 $('puff').addEventListener('change',()=>mesh&&build());
 
 /* ---------- cámara del escenario ---------- */
 let th=.45,ph=1.28,dist=5.8;const target=new THREE.Vector3(0,1,0);let drag=null;
-stage.addEventListener('pointerdown',e=>{stage.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,m:0}});
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;stage.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,m:0}});
 stage.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.m+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;th-=dx*.008;ph=Math.max(.5,Math.min(1.52,ph-dy*.006))});
 stage.addEventListener('pointerup',()=>{if(drag&&drag.m<6&&mesh)tap=clock;drag=null});
 stage.addEventListener('pointercancel',()=>drag=null);
 stage.addEventListener('wheel',e=>{e.preventDefault();dist=Math.max(2.8,Math.min(12,dist*(1+Math.sign(e.deltaY)*.08)))},{passive:false});
-new ResizeObserver(()=>{const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();placeGuide()}).observe(stage);
+new ResizeObserver(()=>{if(R.xr.isPresenting)return;const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();placeGuide()}).observe(stage);
 
 /* ---------- bucle ---------- */
-let clock=0,at=0,prev=performance.now(),lastScan=0,texT=0;
+let clock=0,at=0,prev=performance.now(),lastScan=0,texT=0,paused=false;
+let xrSession=null,hitSource=null,arCam=false,gyro=null,gyro0=null;
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.07,.09,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xffffff}));reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,G={};
-function loop(now){
-  const dt=Math.min(.05,(now-prev)/1000);prev=now;clock+=dt;at+=dt*+$('speed').value*(reduce?.3:1);const t=at;
-  cam.position.set(target.x+dist*Math.sin(ph)*Math.sin(th),target.y+dist*Math.cos(ph),target.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(target);
+function tick(now,frame){
+  const dt0=Math.min(.05,Math.max(0,(now-prev)/1000));prev=now;clock+=dt0;const dt=paused?0:dt0;at+=dt*+$('speed').value*(reduce?.3:1);const t=at;
+  if(xrSession){if(frame&&hitSource){const ref=R.xr.getReferenceSpace(),h=frame.getHitTestResults(hitSource);if(h.length){reticle.visible=true;reticle.matrix.fromArray(h[0].getPose(ref).transform.matrix)}else reticle.visible=false}}
+  else{cam.position.set(target.x+dist*Math.sin(ph)*Math.sin(th),target.y+dist*Math.cos(ph),target.z+dist*Math.sin(ph)*Math.cos(th));cam.lookAt(target);
+    if(arCam&&gyro&&gyro0){const d=(a,b)=>((a-b+540)%360-180)*Math.PI/180,o=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+      const yaw=d(gyro.a,gyro0.a),pitch=Math.abs(o)===90?d(gyro.g,gyro0.g)*(o>0?-1:1):d(gyro.b,gyro0.b);cam.rotateY(yaw);cam.rotateX(pitch)}}
   if(live&&clock-lastScan>.5){lastScan=clock;scanFrame()}
   if(texDirty&&tex&&clock-texT>.1){texDirty=false;texT=clock;makeTex();tex.needsUpdate=true}
   let fx=null;
@@ -1019,8 +1111,9 @@ function loop(now){
   }
   effects(dt,t,fx);
   if(spark.m.opacity>0){for(let i=0;i<210;i+=3){spark.v[i+1]-=dt*3;spark.p[i]+=spark.v[i]*dt;spark.p[i+1]+=spark.v[i+1]*dt;spark.p[i+2]+=spark.v[i+2]*dt}spark.g.attributes.position.needsUpdate=true;spark.m.opacity=Math.max(0,spark.m.opacity-dt*.8)}
-  R.render(scene,cam);requestAnimationFrame(loop)}
+  R.render(scene,cam)}
 function effects(dt,t,fx){
+  if(fx==='twinkle'&&spark.m.opacity<.05&&Math.random()<dt*1.5)burst();
   // lava
   const L=lava,vol=builtKind==='volcan'&&mode==='propio',ex=vol?wx(256):0,ey=vol?wy(190):H*.64;
   if(fx==='lava')for(let n=0;n<3;n++){const i=lvN++%L.n,a=Math.random()*6.283,v=Math.random()*.9;L.p.set([ex+(Math.random()-.5)*.08,ey,(Math.random()-.5)*.08],i*3);L.v.set([Math.cos(a)*v,2.4+Math.random()*1.8,Math.sin(a)*v],i*3);L.l[i]=1.8}
@@ -1034,7 +1127,7 @@ function effects(dt,t,fx){
   if(A.o.visible){for(let i=0;i<A.n;i++){const k=i*3;if(A.l[i]<=0){A.l[i]=1+Math.random()*2;A.p.set([(Math.random()-.5)*1.4,wy(420)-.3+Math.random()*.4,1.4+Math.random()*.6],k);continue}
     A.l[i]-=dt;const nx=wx(i%2?214:298),ny=wy(406),f=Math.min(1,dt*1.6);A.p[k]+=(nx-A.p[k])*f+Math.sin(t*3+i)*.004;A.p[k+1]+=(ny-A.p[k+1])*f;A.p[k+2]+=(.25-A.p[k+2])*f;
     if(Math.hypot(nx-A.p[k],ny-A.p[k+1],.25-A.p[k+2])<.05)A.l[i]=0}A.g.attributes.position.needsUpdate=true}}
-requestAnimationFrame(loop);
+R.setAnimationLoop(tick);
 
 /* ---------- fotos y cámara en vivo ---------- */
 const kSel=$('scanKind');kSel.innerHTML=['libre',...KEYS].map(k=>`<option value="${k}">${NAMES[k]}</option>`).join('');
@@ -1092,24 +1185,62 @@ let facing='environment';
 async function getCam(){
   try{return await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false})}
   catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='NotFoundError'))return await navigator.mediaDevices.getUserMedia({video:true,audio:false});throw e}}
-async function camOn(){
-  if(!window.isSecureContext){camNote('La cámara solo funciona en páginas seguras (https://). Abre la app en https://gizquierdo89-dotcom.github.io/dibujos-vivos/');return}
-  if(!navigator.mediaDevices?.getUserMedia){camNote('Este navegador no permite usar la cámara en directo. Actualízalo o usa «Hacer o subir foto».');return}
+async function openStream(){
+  if(!window.isSecureContext){camNote('La cámara solo funciona en páginas seguras (https://). Abre la app en '+APP_URL);return false}
+  if(!navigator.mediaDevices?.getUserMedia){camNote('Este navegador no permite usar la cámara en directo. Actualízalo o usa «Subir fotos».');return false}
   try{stream=await getCam()}
   catch(e){const blocked=e&&(e.name==='NotAllowedError'||e.name==='SecurityError');
-    camNote(!blocked?'No se ha podido encender la cámara ('+(e&&e.name||'error')+'). Comprueba que no la esté usando otra app y prueba otra vez, o usa «Hacer o subir foto».'
-      :embedded?(inClaude?'Dentro de Claude el navegador no deja usar la cámara en directo. Usa «Hacer o subir foto», o abre la app en https://gizquierdo89-dotcom.github.io/dibujos-vivos/'
+    camNote(!blocked?'No se ha podido encender la cámara ('+(e&&e.name||'error')+'). Comprueba que no la esté usando otra app y prueba otra vez, o usa «Subir fotos».'
+      :embedded?(inClaude?'Dentro de Claude el navegador no deja usar la cámara en directo. Usa «Subir fotos», o abre la app en '+APP_URL
         :'La página donde está metida la app (por ejemplo Google Sites) no le deja usar la cámara. Pulsa «Abrir la app con cámara», arriba: se abre en su propia pestaña y allí sí funciona.')
-      :'Has bloqueado el permiso de cámara. Actívalo en el candado de la barra de direcciones (en iPhone/iPad: Ajustes › Safari › Cámara) y vuelve a pulsar «Cámara en vivo».');return}
+      :'Has bloqueado el permiso de cámara. Actívalo en el candado de la barra de direcciones (en iPhone/iPad: Ajustes › Safari › Cámara) y vuelve a intentarlo.');return false}
   video.srcObject=stream;try{await video.play()}catch(e){}
-  live=true;scans=0;stage.classList.add('live');ground.visible=false;$('cam').classList.add('on');$('cam').textContent='Parar cámara';$('snap').disabled=false;$('flip').hidden=false;placeGuide();
+  stage.classList.add('live');ground.visible=false;$('flip').hidden=false;placeGuide();return true}
+function closeStream(){stream?.getTracks().forEach(t=>t.stop());stream=null;stage.classList.remove('live','ar');ground.visible=true;$('flip').hidden=true}
+async function camOn(){if(arCam)stopAR();if(!await openStream())return;
+  live=true;scans=0;$('cam').classList.add('on');$('cam').textContent='Parar cámara';$('snap').disabled=false;
   camNote('Pon el dibujo dentro del recuadro. En «Estoy escaneando» elige qué plantilla es: los colores del papel pasarán al muñeco en tiempo real.')}
-function camOff(){stream?.getTracks().forEach(t=>t.stop());stream=null;live=false;stage.classList.remove('live');ground.visible=true;$('cam').classList.remove('on');$('cam').textContent='Cámara en vivo';$('snap').disabled=true;$('flip').hidden=true;camNote('')}
-$('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';stream?.getTracks().forEach(t=>t.stop());live=false;await camOn()};
+function camOff(){live=false;closeStream();$('cam').classList.remove('on');$('cam').textContent='Cámara en vivo';$('snap').disabled=true;camNote('')}
+/* ---------- realidad aumentada ----------
+   Android con ARCore: WebXR, el muñeco se coloca sobre el suelo real.
+   iPhone, iPad y ordenador: el muñeco aparece sobre la imagen de la cámara y, con el giroscopio, se queda quieto en su sitio al mover el aparato. */
+let xrOK=false;try{navigator.xr?.isSessionSupported('immersive-ar').then(v=>xrOK=!!v).catch(()=>{})}catch(e){}
+const AR_SCALE=.22;
+function onOri(e){if(e.alpha==null)return;gyro={a:e.alpha,b:e.beta||0,g:e.gamma||0};if(!gyro0)gyro0={...gyro}}
+async function startAR(){
+  $('arGo').hidden=true;
+  if(xrSession||arCam)return stopAR();
+  if(embedded&&!inClaude&&openUrl&&!camAllowed()){openApp(shareUrl('ar'));camNote('He abierto la app en otra pestaña para verla en realidad aumentada.');return}
+  let gp=null;try{if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function')gp=DeviceOrientationEvent.requestPermission().catch(()=>'denied')}catch(e){}
+  if(xrOK){try{await startXR();return}catch(e){}}
+  if(gp)await gp;
+  if(live)camOff();
+  if(!await openStream())return;
+  arCam=true;gyro=gyro0=null;addEventListener('deviceorientation',onOri);stage.classList.add('ar');
+  $('ar').classList.add('on');$('ar').textContent='Salir de la realidad aumentada';
+  camNote('Realidad aumentada: el muñeco aparece sobre lo que ve la cámara. Mueve el móvil o la tablet y se quedará en su sitio. En el ordenador, arrástralo para girarlo.')}
+async function startXR(){
+  const ui=$('arUI'),s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['hit-test'],optionalFeatures:['dom-overlay'],domOverlay:{root:ui}});
+  xrSession=s;cam.near=.01;cam.updateProjectionMatrix();R.xr.enabled=true;R.xr.setReferenceSpaceType('local');await R.xr.setSession(s);
+  hitSource=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});
+  ui.hidden=false;$('arMsg').textContent='Mueve el móvil despacio y toca el suelo o una mesa para colocar el muñeco.';
+  world.visible=false;ground.visible=false;world.scale.setScalar(AR_SCALE);
+  s.addEventListener('select',()=>{if(!reticle.visible)return;world.position.setFromMatrixPosition(reticle.matrix);const c=R.xr.getCamera(cam).position;
+    world.rotation.set(0,Math.atan2(c.x-world.position.x,c.z-world.position.z),0);world.visible=true;burst();$('arMsg').textContent='¡Ya está! Toca otro sitio para moverlo.'});
+  s.addEventListener('end',()=>{xrSession=null;hitSource=null;R.xr.enabled=false;reticle.visible=false;ui.hidden=true;world.visible=true;world.position.set(0,0,0);world.rotation.set(0,0,0);world.scale.setScalar(1);
+    ground.visible=!stream;cam.near=.1;cam.updateProjectionMatrix();$('ar').classList.remove('on');$('ar').textContent='Realidad aumentada'});
+  $('ar').classList.add('on');$('ar').textContent='Salir de la realidad aumentada'}
+function stopAR(){if(xrSession){xrSession.end().catch(()=>{});return}
+  if(arCam){arCam=false;removeEventListener('deviceorientation',onOri);gyro=gyro0=null;closeStream();$('ar').classList.remove('on');$('ar').textContent='Realidad aumentada';camNote('')}}
+$('ar').onclick=startAR;$('arGo').onclick=startAR;$('arExit').onclick=()=>stopAR();
+for(const id of['arPause','arExit'])$(id).addEventListener('beforexrselect',e=>e.preventDefault());
+$('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';stream?.getTracks().forEach(t=>t.stop());stream=null;await openStream()};
 /* Dentro de una página que no da permiso de cámara (Google Sites): abrir la app en su pestaña con la cámara ya encendida */
+function shareUrl(p){const c=document.createElement('canvas');c.width=c.height=320;c.getContext('2d').drawImage(cv,0,0,320,320);
+  return openUrl+(openUrl.includes('?')?'&':'?')+p+'=1#k='+encodeURIComponent(kind)+'&img='+encodeURIComponent(c.toDataURL('image/jpeg',.72))}
 const camAllowed=()=>{try{const p=document.permissionsPolicy||document.featurePolicy;if(p&&p.allowsFeature)return p.allowsFeature('camera')}catch(e){}return !embedded};
 $('cam').onclick=()=>{if(live)return camOff();
-  if(embedded&&!inClaude&&openUrl&&!camAllowed()){const u=openUrl+(openUrl.includes('?')?'&':'?')+'camara=1#'+encodeURIComponent(kSel.value);openApp(u);
+  if(embedded&&!inClaude&&openUrl&&!camAllowed()){openApp(shareUrl('camara'));
     camNote('He abierto la app en otra pestaña con la cámara encendida. Si no ves la pestaña, pulsa «Abrir la app con cámara», arriba.');return}
   camOn()};
 function scanFrame(rebuild){const vw=video.videoWidth,vh=video.videoHeight;if(!vw||video.readyState<2)return false;
@@ -1160,8 +1291,13 @@ function start(d){d=d||{};if(d.puff)$('puff').value=d.puff;if(d.speed)$('speed')
   if(d.img&&typeof d.img==='string'){const im=new Image();im.onload=()=>{white();cx.drawImage(im,0,0);kind=M[d.kind]?d.kind:'libre';markTpl();kSel.value=kind;setMode(d.mode||'propio');build()};im.onerror=()=>useTpl('pez',true);im.src=d.img}
   else useTpl('pez',true)}
 hot?.ready?hot.ready(start):start(hot?.data??{});
-/* ?camara=1 → encender la cámara al abrir (el navegador pide permiso la primera vez) */
-if(/[?&]camara=1/.test(location.search)&&!embedded){const k=decodeURIComponent(location.hash.slice(1));if(k&&NAMES[k]){kSel.value=k;if(k!=='libre')useTpl(k,true)}setTimeout(camOn,400)}
+/* Abierta desde Google Sites: ?camara=1 o ?ar=1, con el dibujo en la dirección (#k=…&img=…) */
+{const q=location.search,hs=new URLSearchParams(location.hash.slice(1)),k=hs.get('k'),img=hs.get('img'),wantAR=/[?&]ar=1/.test(q),wantCam=/[?&]camara=1/.test(q);
+  const go=()=>{if(wantAR){$('arGo').hidden=false}else if(wantCam)setTimeout(camOn,400)};
+  if(!embedded&&(k||wantAR||wantCam)){
+    if(img&&/^data:image\/(jpeg|png);base64,/.test(img)){const im=new Image();im.onload=()=>{white();cx.drawImage(im,0,0,S,S);kind=M[k]?k:'libre';markTpl();kSel.value=kind;setMode('propio');build();go()};im.onerror=go;im.src=img}
+    else{if(k&&M[k]&&k!=='libre')useTpl(k,true);go()}
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}}
 }
 </script>
 </body>
