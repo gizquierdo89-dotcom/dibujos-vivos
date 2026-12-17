@@ -155,9 +155,9 @@ main{max-width:1240px;margin:0 auto;padding:8px 16px 32px;display:grid;gap:16px}
 <p>La app está publicada en <a href="https://gizquierdo89-dotcom.github.io/dibujos-vivos/" target="_blank" rel="noopener"><b>https://gizquierdo89-dotcom.github.io/dibujos-vivos/</b></a>. Para usar la <b>cámara en directo</b> hay que abrirla en su propia pestaña desde esa dirección.</p>
 <h3>1. Ponerla en Google Sites</h3>
 <ul>
-<li><b>Botón (recomendado):</b> Insertar › Botón, nombre «Abrir Dibujos vivos» y como enlace la dirección de la app. Se abre en su pestaña y la cámara funciona en ordenador, tablet y móvil.</li>
-<li><b>Dentro de la página:</b> Insertar › Insertar › Por URL › «Página completa». Google Sites no deja usar la cámara en directo dentro de sus marcos, así que la app mostrará arriba el botón «Abrir la app con cámara». «Hacer o subir foto» sí funciona dentro.</li>
-<li><b>Pegada como código</b> (Insertar › Insertar › Insertar código): también funciona; el botón «Abrir la app con cámara» abre la dirección de la app en otra pestaña.</li>
+<li><b>Dentro de la página:</b> Insertar › Insertar › Insertar código, y pega el código de la app para Google Sites. Funciona todo dentro del Site: pintar, plantillas, 3D, fotos y descargas.</li>
+<li><b>Cámara en directo:</b> Google Sites no deja usar la cámara dentro de sus páginas. Al pulsar «Cámara en vivo», la app se abre sola en otra pestaña con la cámara encendida.</li>
+<li><b>También con un botón:</b> Insertar › Botón con la dirección de la app, para abrirla a pantalla completa.</li>
 </ul>
 </div>
 <div>
@@ -1100,7 +1100,12 @@ async function camOn(){
   camNote('Pon el dibujo dentro del recuadro. En «Estoy escaneando» elige qué plantilla es: los colores del papel pasarán al muñeco en tiempo real.')}
 function camOff(){stream?.getTracks().forEach(t=>t.stop());stream=null;live=false;stage.classList.remove('live');ground.visible=true;$('cam').classList.remove('on');$('cam').textContent='Cámara en vivo';$('snap').disabled=true;$('flip').hidden=true;camNote('')}
 $('flip').onclick=async()=>{facing=facing==='environment'?'user':'environment';stream?.getTracks().forEach(t=>t.stop());live=false;await camOn()};
-$('cam').onclick=()=>live?camOff():camOn();
+/* Dentro de una página que no da permiso de cámara (Google Sites): abrir la app en su pestaña con la cámara ya encendida */
+const camAllowed=()=>{try{const p=document.permissionsPolicy||document.featurePolicy;if(p&&p.allowsFeature)return p.allowsFeature('camera')}catch(e){}return !embedded};
+$('cam').onclick=()=>{if(live)return camOff();
+  if(embedded&&!inClaude&&openUrl&&!camAllowed()){const u=openUrl+(openUrl.includes('?')?'&':'?')+'camara=1#'+encodeURIComponent(kSel.value);openApp(u);
+    camNote('He abierto la app en otra pestaña con la cámara encendida. Si no ves la pestaña, pulsa «Abrir la app con cámara», arriba.');return}
+  camOn()};
 function scanFrame(rebuild){const vw=video.videoWidth,vh=video.videoHeight;if(!vw||video.readyState<2)return false;
   const sw=stage.clientWidth,sh=stage.clientHeight,sc=Math.max(sw/vw,sh/vh),ox=(sw-vw*sc)/2,oy=(sh-vh*sc)/2,[gx,gy,g]=guideRect();
   const r=processImg(video,(gx-ox)/sc,(gy-oy)/sc,g/sc,g/sc);if(!r)return false;
@@ -1149,6 +1154,8 @@ function start(d){d=d||{};if(d.puff)$('puff').value=d.puff;if(d.speed)$('speed')
   if(d.img&&typeof d.img==='string'){const im=new Image();im.onload=()=>{white();cx.drawImage(im,0,0);kind=M[d.kind]?d.kind:'libre';markTpl();kSel.value=kind;setMode(d.mode||'propio');build()};im.onerror=()=>useTpl('pez',true);im.src=d.img}
   else useTpl('pez',true)}
 hot?.ready?hot.ready(start):start(hot?.data??{});
+/* ?camara=1 → encender la cámara al abrir (el navegador pide permiso la primera vez) */
+if(/[?&]camara=1/.test(location.search)&&!embedded){const k=decodeURIComponent(location.hash.slice(1));if(k&&NAMES[k]){kSel.value=k;if(k!=='libre')useTpl(k,true)}setTimeout(camOn,400)}
 }
 </script>
 </body>

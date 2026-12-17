@@ -8,4 +8,7 @@ Cada plantilla (animales, plantas, los cinco sentidos y un volcán) tiene su pro
 Toda la app está en un único archivo, `index.html`, y funciona sin conexión.
 La cámara en directo necesita abrir la app en su propia pestaña desde la dirección https.
 
+**Google Sites:** pega el contenido de `codigo-para-google-sites.html` en Insertar › Insertar código.
+Dentro del Site funciona todo; al pulsar «Cámara en vivo» la app se abre sola en otra pestaña con la cámara encendida.
+
 Librerías incluidas: three.js r128, JSZip 3.10.1 y jsPDF 2.5.1 (licencia MIT).
